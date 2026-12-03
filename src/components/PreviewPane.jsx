@@ -1,6 +1,19 @@
 import DynamicRenderer from '../renderer/DynamicRenderer.jsx';
 import GenericView from '../renderer/GenericView.jsx';
-import { isPlainObject } from '../utils/formatters.js';
+import { CollapsiblePanel } from './DataPanel.jsx';
+import { isEmptyValue, isPlainObject } from '../utils/formatters.js';
+
+const KNOWN_ROOT_KEYS = new Set(['message', 'ui', 'data']);
+
+function getExtraRootKeys(obj) {
+  const extra = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (!KNOWN_ROOT_KEYS.has(key)) {
+      extra[key] = value;
+    }
+  }
+  return extra;
+}
 
 export default function PreviewPane({
   parseResult,
@@ -11,8 +24,18 @@ export default function PreviewPane({
   const safeIndex = activeTab < items.length ? activeTab : 0;
   const activeItem = items[safeIndex];
 
+  const isRootObj = status === 'ok' && isPlainObject(activeItem);
+  const hasMessage =
+    isRootObj &&
+    typeof activeItem.message === 'string' &&
+    activeItem.message.trim() !== '';
+  const hasUi = isRootObj && Array.isArray(activeItem.ui) && activeItem.ui.length > 0;
+  const hasData = isRootObj && !isEmptyValue(activeItem.data);
+  const extraKeys = isRootObj ? getExtraRootKeys(activeItem) : {};
+  const hasExtra = Object.keys(extraKeys).length > 0;
+
   return (
-    <section className="flex flex-col items-center">
+    <section className="flex min-w-0 flex-col items-center">
       <div className="w-full max-w-[440px] rounded-3xl border border-slate-200/90 bg-slate-50 p-4 shadow-sm sm:p-6">
         {items.length > 1 && (
           <div
@@ -32,7 +55,7 @@ export default function PreviewPane({
                   className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                     selected
                       ? 'bg-slate-900 text-white'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
                   }`}
                 >
                   Response {idx + 1}
@@ -68,24 +91,36 @@ export default function PreviewPane({
         )}
 
         {status === 'ok' && activeItem !== undefined && (
-          <div className="space-y-5">
-            {isPlainObject(activeItem) ? (
+          <div className="space-y-6">
+            {isRootObj ? (
               <>
-                {typeof activeItem.message === 'string' &&
-                  activeItem.message.trim() !== '' && (
-                    <p className="text-[15px] leading-relaxed text-slate-800">
-                      {activeItem.message}
-                    </p>
-                  )}
+                {hasMessage && (
+                  <p className="text-[15px] leading-relaxed text-slate-800">
+                    {activeItem.message}
+                  </p>
+                )}
 
-                {Array.isArray(activeItem.ui) && activeItem.ui.length > 0 && (
-                  <div className="space-y-5">
+                {hasUi && (
+                  <div className="space-y-6">
                     <DynamicRenderer node={activeItem.ui} />
                   </div>
                 )}
 
-                {!('message' in activeItem) && !('ui' in activeItem) && (
-                  <GenericView data={activeItem} />
+                {hasData && (
+                  <CollapsiblePanel title="Data" data={activeItem.data} />
+                )}
+
+                {hasExtra && (
+                  <div className="space-y-2.5">
+                    <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                      Additional Details
+                    </h2>
+                    <GenericView data={extraKeys} />
+                  </div>
+                )}
+
+                {!hasMessage && !hasUi && !hasData && !hasExtra && (
+                  <p className="text-sm text-slate-500">Not available</p>
                 )}
               </>
             ) : (

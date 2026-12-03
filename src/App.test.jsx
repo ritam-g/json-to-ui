@@ -61,4 +61,34 @@ describe('App', () => {
       expect(screen.getByText(/unable to display this json/i)).toBeInTheDocument();
     });
   });
+
+  it('hides Data panel when empty and shows Data & Additional Details when present', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /load example/i }));
+    expect(screen.queryByRole('button', { name: /^data/i })).not.toBeInTheDocument();
+
+    const textarea = screen.getByLabelText(/json input/i);
+    fireEvent.change(textarea, {
+      target: {
+        value: JSON.stringify({
+          message: 'Pond 1 needs attention',
+          ui: [],
+          data: { pond_name: 'Pond 1', dissolvedOxygen: 3.8 },
+          row_count_verified: true,
+        }),
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /data/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Additional Details' })).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/Row Count Verified:/)).toBeInTheDocument();
+    expect(screen.getByText('Yes')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /data/i }));
+    expect(screen.getByText(/Pond Name:/)).toBeInTheDocument();
+    expect(screen.getByText('3.8')).toBeInTheDocument();
+  });
 });
