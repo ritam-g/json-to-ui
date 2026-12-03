@@ -81,18 +81,93 @@ npm run preview
 }
 ```
 
-## Supported Components
+## Target Layout
 
-| Type        | Key fields                                                  | Description                   |
-| ----------- | ----------------------------------------------------------- | ----------------------------- |
-| `section` | `title`, `components`                                   | Titled group of components    |
-| `card`    | `title`, `layout`, `columns`, `status`, `content` | Container with status styling |
-| `field`   | `label`, `value`                                        | Label and value pair          |
-| `text`    | `title`, `content`                                      | Heading and/or paragraph      |
-| `list`    | `title`, `style`, `items`                             | Bullet list                   |
-| `alert`   | `severity`, `message`                                   | Highlighted notice            |
-| `table`   | `headers`, `rows`                                       | Data table                    |
-| `chips`   | `items`                                                   | Suggested follow-up actions   |
+The preview is a single mobile-width column with a light background, dark text, a rounded sans-serif font and generous spacing.
+
+```text
+Lower high pH by adding acid, increasing water
+exchange, using CO₂, and monitoring alkalinity.     <- message
+
+Summary                                             <- section title
+  Summary                                           <- text title
+  Your latest pH readings are 8.34 in P-3 ...       <- text content
+
+Expert Review                                       <- section title
+ ┃ Pond Analysis                                    <- card title (amber edge: warning)
+ ┃ Classification: Concerning                       <- field (label: value)
+ ┃ Key Insights, Patterns & Trends                  <- text title
+ ┃ ...
+```
+
+| Element            | Style                                                                   |
+| ------------------ | ----------------------------------------------------------------------- |
+| `message`        | Plain paragraph at the top                                              |
+| Section title      | Largest heading                                                         |
+| Text or card title | Smaller heading                                                         |
+| Text content       | Readable paragraph with relaxed line spacing                            |
+| Card               | White, rounded corners, soft shadow, coloured left edge from `status` |
+| Field              | `Label: Value` on one line, wrapping when long                        |
+
+### Dynamic Rendering
+
+The layout is generated entirely from the JSON. No titles, labels, values or section order are hard-coded. Components render in the order received, at any depth, and missing keys are skipped.
+
+## Response Format
+
+```json
+{
+  "message": "Pond 1 needs attention",
+  "ui": [],
+  "data": {}
+}
+```
+
+| Key         | Type              | Displayed as                                                               |
+| ----------- | ----------------- | -------------------------------------------------------------------------- |
+| `message` | String            | Plain paragraph at the top of the screen                                   |
+| `ui`      | Array of sections | Main content, in the order received                                        |
+| `data`    | Object            | Formatted key-value pairs in a collapsible "Data" panel; hidden when empty |
+
+Any other top-level key, such as `row_count_verified`, is shown with its value under "Additional Details".
+
+## Component Formatting
+
+| Component   | Example values                                                 | Displayed as                                          |
+| ----------- | -------------------------------------------------------------- | ----------------------------------------------------- |
+| `section` | `"title": "Expert Review"`                                   | Section heading followed by its components            |
+| `card`    | `"title": "Pond Analysis"`, `"status": "warning"`          | Titled card with an amber edge (`success` is green) |
+| `field`   | `"label": "Classification"`, `"value": "Concerning"`       | Classification: Concerning, on one line               |
+| `text`    | `"title": "Summary"`, `"content": "Oxygen is low."`        | Heading with a paragraph                              |
+| `list`    | `"items": ["Run aerators", "Reduce feed"]`                   | Bullet list                                           |
+| `alert`   | `"severity": "warning"`, `"message": "Oxygen is low."`     | Amber callout showing the message                     |
+| `table`   | `"headers": ["Index", "Value"]`, `"rows": [["pH", "7.8"]]` | Table with column headings                            |
+| `chips`   | `"items": ["Show trend"]`                                    | Tappable follow-up buttons                            |
+
+The top-level `message` is the opening paragraph. The `message` inside an `alert` is the text of that callout. Both are always displayed.
+
+## Key-Value Formatting
+
+Every key is shown with its value in a readable form. This applies to any JSON, including keys the app has never seen. Raw braces, quotes and code-style key names are not displayed.
+
+| JSON                                             | Displayed as                                          |
+| ------------------------------------------------ | ----------------------------------------------------- |
+| `"pond_name": "Pond 1"`                        | **Pond Name:** Pond 1                           |
+| `"dissolvedOxygen": 3.8`                       | **Dissolved Oxygen:** 3.8                       |
+| `"is_active": true`                            | **Is Active:** Yes                              |
+| `"remarks": null`                              | **Remarks:** Not available                      |
+| `"issues": ["Low oxygen", "High ammonia"]`     | **Issues:** a bullet list                       |
+| `"feed": { "type": "Pellet", "quantity": 25 }` | **Feed:** a nested group with Type and Quantity |
+| `"readings": [{ "day": 1, "ph": 7.8 }]`        | **Readings:** a table with Day and Ph columns   |
+
+### Formatting Rules
+
+- Key names in `snake_case` or `camelCase` become Title Case labels
+- Values are shown as received, with no invented units or rounding
+- Nested objects and arrays are formatted at every level
+- Empty values are marked "Not available"
+
+For a `field` component, its `label` and `value` are shown directly as one pair, for example **Classification:** Concerning.
 
 ## Adding a New Component
 
